@@ -6,24 +6,25 @@ const addressForm = fs.readFileSync(
   path.join(__dirname, '..', 'pages', 'profile', 'components', 'addressForm.vue'),
   'utf8',
 );
-const mapPicker = fs.readFileSync(
-  path.join(__dirname, '..', 'components', 'MapPicker.vue'),
+const mapPickerModal = fs.readFileSync(
+  path.join(__dirname, '..', 'components', 'MapPickerModal.vue'),
   'utf8',
 );
 
-assert.match(mapPicker, /\$emit\('update:lat',\s*lat\)/);
-assert.match(mapPicker, /\$emit\('update:lng',\s*lng\)/);
-assert.match(addressForm, /:lat\.sync="form\.lat"/);
-assert.match(addressForm, /:lng\.sync="form\.lng"/);
+assert.match(mapPickerModal, /\$emit\('confirm',\s*\{\s*lat,\s*lng,\s*address:/);
+assert.match(addressForm, /<map-picker-modal/);
+assert.match(addressForm, /:lat="hasPosition \? form\.lat : null"/);
+assert.match(addressForm, /:lng="hasPosition \? form\.lng : null"/);
+assert.match(addressForm, /@confirm="onMapConfirm"/);
 assert.match(addressForm, /:center-lat="mapCenter\.lat"/);
 assert.match(addressForm, /:center-lng="mapCenter\.lng"/);
-assert.doesNotMatch(addressForm, /:center-lat="form\.lat/);
-assert.doesNotMatch(addressForm, /:center-lng="form\.lng/);
 assert.match(addressForm, /v-model="form\.address"/);
 assert.match(addressForm, /const address = this\.address \|\| \{\}/);
 assert.match(addressForm, /lat: Number\.isFinite\(lat\) \? lat : null/);
 assert.match(addressForm, /lng: Number\.isFinite\(lng\) \? lng : null/);
-assert.doesNotMatch(addressForm, /@location="onMapLocation"/);
+assert.match(addressForm, /onMapConfirm\(\{ lat, lng \}\)/);
+assert.match(addressForm, /this\.form\.lat = lat/);
+assert.match(addressForm, /this\.form\.lng = lng/);
 
 assert.match(addressForm, /hide-header-close/);
 assert.match(addressForm, /#modal-header/);

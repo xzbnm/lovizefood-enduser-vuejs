@@ -89,7 +89,7 @@ export default {
       if (!this.current(request)) return;
       this.loading = true;
       try {
-        // BACKEND: proposed authenticated GET/PUT /api/enduser/profile.bankCardNumber.
+        // BACKEND: authenticated GET /api/enduser/profile.bankCardNumber.
         // Never attach this field to cached auth.user; see BACKEND_CHANGES.md §14.
         const response = await this.$axios.get('/api/enduser/profile', { privateBankCard: true });
         if (!this.current(request)) return;
@@ -122,8 +122,8 @@ export default {
         if (!this.current(request)) return;
         if (!before.data || typeof before.data !== 'object' || Array.isArray(before.data)) throw new Error('profile');
         phase = 'save';
-        // BACKEND: merge omitted fields; validate/authenticate on the server too.
-        // A 200 that ignores the new field is NOT confirmation. No refund is sent here.
+        // BACKEND: merge omitted fields and validate the card on the server too.
+        // A 200 that ignores the field is not confirmation. This only saves the card.
         await this.$axios.put('/api/enduser/profile', {
           name: before.data.name ?? before.data.first_name ?? '',
           family: before.data.family ?? before.data.last_name ?? '',

@@ -1142,8 +1142,8 @@ export default {
       if (!token || localStorage.getItem('token') !== token) return;
       const request = this.refundCardRequest;
       try {
-        // BACKEND: proposed bankCardNumber on authenticated GET /profile, §14.
-        // One read per rejected-order/session mount, never cached in auth.user/storage.
+        // BACKEND: GET /profile returns this customer's bankCardNumber; keep it
+        // in memory only and never copy it into auth.user or browser storage.
         const response = await this.$axios.get('/api/enduser/profile', { privateBankCard: true });
         if (this._isDestroyed || this._isBeingDestroyed || request !== this.refundCardRequest ||
             this.refundCustomerKey !== token || localStorage.getItem('token') !== token) return;
@@ -2203,7 +2203,7 @@ export default {
     productCategories() { return this.$store.state.basket.categories; },
     productData() { return this.$store.getters['basket/productData'](this.$axios.defaults.baseURL); },
     refundCustomerKey() {
-      return this.auth.is_login && Number(this.currentOrder?.status) === 11 ? (this.auth.token || '') : '';
+      return this.auth.is_login && [11, 15].includes(Number(this.currentOrder?.status)) ? (this.auth.token || '') : '';
     },
     // Positions, sizes and timings of the sparks. Fixed numbers (no randomness)
     // so the layout is the same on every load.

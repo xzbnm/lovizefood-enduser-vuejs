@@ -59,6 +59,9 @@ const actual = process.env.REFUND_TEST_MODE === 'actual';
       await page.route(/\/api\/enduser\/profile\/orders\/current(?:\?|$)/, route => {
         const result = demo.handle('GET', '/api/enduser/profile/orders/current').body;
         result.order.status = status;
+        // The current-order card is deliberately hidden for orders scheduled in
+        // the past; make this isolated fixture future-dated regardless of run time.
+        result.order.deliveryDate = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
         result.order.rejectReason = 'دلیل نمونهٔ محلی';
         return route.fulfill({ json: result });
       });
@@ -117,7 +120,7 @@ const actual = process.env.REFUND_TEST_MODE === 'actual';
       await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
       await refund.getByRole('link', { name: 'ثبت شماره کارت', exact: true }).click();
     }
-    await page.waitForURL('**/profile?tab=bank-card');
+    await page.waitForFunction(() => location.pathname === '/profile' && location.search === '?tab=bank-card');
     await input.waitFor({ state: 'visible' });
     await page.waitForFunction(() => document.activeElement?.id === 'refund-bank-card');
     assert.equal(await page.getByRole('tab', { name: 'شماره کارت', exact: true }).getAttribute('aria-selected'), 'true');

@@ -51,6 +51,19 @@
       </li>
     </ol>
 
+    <div v-if="order.refund" class="aoc__refund aoc__refund--partial">
+      <p class="aoc__refund-policy">{{ refundStatusText }}</p>
+      <ul v-if="order.refund.items && order.refund.items.length" class="aoc__refund-items">
+        <li v-for="item in order.refund.items" :key="item.orderItemId">
+          <span>{{ item.title }} × {{ item.quantity }}</span>
+          <span>{{ money(item.amountTomans) }} تومان</span>
+        </li>
+      </ul>
+      <strong>مبلغ برگشتی: {{ money(order.refund.amountTomans) }} تومان</strong>
+      <nuxt-link v-if="order.refund.status === 'awaiting_card'" class="aoc__btn aoc__btn--ghost aoc__refund-link" to="/profile?tab=bank-card">ثبت شماره کارت در پروفایل</nuxt-link>
+      <p v-if="order.refund.status === 'paid' && order.refund.paidDate" class="aoc__refund-policy">زمان ثبت بازپرداخت: {{ new Date(order.refund.paidDate).toLocaleString('fa-IR') }}</p>
+    </div>
+
     <!-- Not accepted: the restaurant says why, and the foods are on the card itself
          (there is no details panel for this state). -->
     <template v-if="isRejected">
@@ -66,8 +79,8 @@
         </li>
       </ul>
       <div class="aoc__refund">
-        <!-- BACKEND: restaurant-requested policy copy for status 11, not evidence
-             of an executed refund. Deadline/operations must be confirmed; §14. -->
+        <!-- Legacy status 11 remains a rejection message. Actual out-of-stock
+             refunds are displayed from order.refund below and are server-tracked. -->
         <p class="aoc__refund-policy">مبلغ پرداخت شده تا پایان روز جاری به شماره کارت ثبت شده برگشت خواهد شد.</p>
         <p v-if="refundCardText" class="aoc__refund-card">
           <span>شماره کارت ثبت‌شده:</span>
@@ -172,6 +185,7 @@ const DEFAULT_REJECT_REASON = 'رستوران نتوانست این سفارش �
 
 const BY_STATUS = {
   10: { step: 1, title: 'سفارش شما منتظر تأیید رستوران است' },
+  15: { step: 1, title: 'بخشی از سفارش ناموجود است؛ بقیه سفارش پیگیری می‌شود' },
   [REJECTED]: { step: 1, title: 'سفارش شما تأیید نشد' },
   12: { step: 2, title: 'سفارش شما در حال آماده‌سازی است' },
   13: { step: 3, title: 'سفارش شما به پیک تحویل داده شد' },
@@ -195,6 +209,12 @@ export default {
   },
   computed: {
     refundCardText() { return formatBankCard(this.bankCardNumber); },
+    refundStatusText() {
+      const status = this.order.refund?.status;
+      if (status === 'paid') return 'بازپرداخت انجام شده است.';
+      if (status === 'pending') return 'مبلغ این اقلام در صف انتقال بانکی است.';
+      return 'برای تکمیل بازپرداخت، شماره کارت را در پروفایل ثبت کنید.';
+    },
     // BACKEND: GET /api/enduser/profile/orders/current may still return paid
     // statuses 1 or 2; display them as 10 without changing the server value.
     presentationStatus() {
@@ -405,6 +425,9 @@ html[data-theme='dark'] .aoc__btn--solid { color: var(--aoc-solid-ink, #0e0f10);
 .aoc__refund-card { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; }
 .aoc__refund-card bdi { unicode-bidi: isolate; white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 600; }
 .aoc__refund-link { width: 100%; min-height: 44px; }
+.aoc__refund--partial { display: grid; gap: 8px; }
+.aoc__refund-items { list-style: none; padding: 0; margin: 0; }
+.aoc__refund-items li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; }
 
 .aoc__title {
   margin: 0;

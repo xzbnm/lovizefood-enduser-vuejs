@@ -36,6 +36,9 @@ const output = path.resolve(__dirname, '../.playwright-mcp/profile-review');
           }
         }
         if (url.pathname === '/api/enduser/profile/orders') historyGets++;
+        if (url.pathname === '/api/enduser/mock/restaurant/session') {
+          return route.fulfill({ json: { mockOnly: true, scope: null, user: null } });
+        }
         const result = demo.handle(method, url.pathname, ['POST', 'PUT'].includes(method) ? req.postDataJSON() : {}, url.searchParams);
         assert.ok(result, 'Unmapped API fixture: ' + method + ' ' + url.pathname);
         return route.fulfill({ status: result.status, json: result.body });

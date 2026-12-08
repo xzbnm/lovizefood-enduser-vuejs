@@ -66,12 +66,23 @@
           <strong>{{ formatNum(order.totalAmount) }} تومان</strong>
         </div>
 
+        <section v-if="order.refund" class="order-refund" aria-label="وضعیت بازپرداخت">
+          <strong>بازپرداخت: {{ refundStatus(order.refund.status) }}</strong>
+          <div v-for="item in order.refund.items || []" :key="item.orderItemId" class="order-refund__line">
+            <span>{{ item.title }} × {{ item.quantity }}</span><span>{{ formatNum(item.amountTomans) }} تومان</span>
+          </div>
+          <div class="order-refund__total"><span>جمع قابل‌برگشت</span><strong>{{ formatNum(order.refund.amountTomans) }} تومان</strong></div>
+          <p v-if="order.refund.status === 'awaiting_card'" class="order-refund__note">برای برگشت وجه، شماره کارت را در پروفایل ثبت کنید.</p>
+          <p v-if="order.refund.status === 'paid' && order.refund.paidDate" class="order-refund__note">زمان ثبت برگشت وجه: {{ formatJalaliDate(order.refund.paidDate, true) }}</p>
+          <nuxt-link v-if="order.refund.status === 'awaiting_card'" to="/profile?tab=bank-card" class="order-refund__link">ثبت شماره کارت</nuxt-link>
+        </section>
+
         <!-- An order the restaurant did not accept (11) is not rated and has no
              receipt: it shows the restaurant's reason instead. -->
-        <template v-if="Number(order.status) === 11">
+        <template v-if="[11, 14].includes(Number(order.status))">
           <p class="order-card__reject">
             <span class="order-card__reject-label">توضیح رستوران:</span>
-            {{ order.rejectReason || 'رستوران نتوانست این سفارش را بپذیرد.' }}
+            {{ Number(order.status) === 14 ? 'یک یا چند قلم سفارش موجود نبود و سفارش لغو شد.' : (order.rejectReason || 'رستوران نتوانست این سفارش را بپذیرد.') }}
           </p>
           <!-- It can still be ordered again: the same foods go into the basket. -->
           <div class="order-card__actions order-card__actions--solo">
@@ -193,6 +204,8 @@ export default {
         4: 'تحویل شده',
         5: 'در انتظار پرداخت',
         11: 'متأسفانه قادر به انجام این سفارش نبودیم',
+        14: 'سفارش به‌دلیل عدم موجودی لغو شد',
+        15: 'بخشی از سفارش ناموجود',
         1: 'پرداخت شده',
         20: 'تحویل شده',
       };
@@ -200,10 +213,13 @@ export default {
     },
     statusClass(status) {
       if ([4, 20].includes(Number(status))) return 'completed';
-      if (Number(status) === 11) return 'rejected';
+      if ([11, 14].includes(Number(status))) return 'rejected';
       if (Number(status) === 13) return 'shipping';
       if (Number(status) === 12) return 'preparing';
       return 'pending';
+    },
+    refundStatus(status) {
+      return ({ awaiting_card: 'در انتظار شماره کارت', pending: 'آمادهٔ انتقال', paid: 'بازپرداخت‌شده' })[status] || 'در حال پیگیری';
     },
     // Lines of one order, read from `items` on the order (same fields as the
     // current-order endpoint: productTitle, count, amount = unit price).
@@ -294,6 +310,10 @@ export default {
   color: var(--lz-ink);
   border: 1px solid var(--lz-warning);
 }
+.order-refund { margin: 12px 0; padding: 12px; border: 1px solid var(--lz-warning); border-radius: 8px; background: var(--lz-warning-wash); line-height: 1.8; }
+.order-refund__line,.order-refund__total { display:flex; justify-content:space-between; gap:12px; padding-top:6px; }
+.order-refund__note { margin:8px 0 0; }
+.order-refund__link { display:inline-block; margin-top:8px; color:var(--lz-ink); font-weight:700; text-decoration:underline; }
 
 .order-card__status--completed {
   background: rgba(76, 175, 80, 0.15);
